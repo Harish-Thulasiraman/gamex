@@ -11,3 +11,9 @@ class UserOut(BaseModel):
 
     id: int
     email: EmailStr
+
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str = Field(max_length=128)
