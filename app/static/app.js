@@ -1,9 +1,11 @@
-const authView = document.getElementById("auth-view");
-const appView = document.getElementById("app-view");
-const message = document.getElementById("message");
-const passwordInput = document.getElementById("password");
-const confirmInput = document.getElementById("confirm");
+const byId = (id) => document.getElementById(id);
+const views = [byId("auth-view"), byId("verify-view"), byId("app-view")];
+const message = byId("message");
+const verifyMessage = byId("verify-message");
+const passwordInput = byId("password");
+const confirmInput = byId("confirm");
 let mode = "login";
+let pendingEmail = "";
 
 async function api(path, method = "GET", body) {
   const response = await fetch(path, {
@@ -13,31 +15,44 @@ async function api(path, method = "GET", body) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const text = typeof data.detail === "string"
-      ? data.detail
-      : "Please check your details and try again.";
-    throw new Error(text);
+    const error = new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "Please check your details and try again."
+    );
+    error.status = response.status;
+    throw error;
   }
   return data;
 }
 
+function showView(id) {
+  for (const view of views) view.hidden = view.id !== id;
+}
+
 function showUser(user) {
-  authView.hidden = Boolean(user);
-  appView.hidden = !user;
-  document.getElementById("user-email").textContent = user ? user.email : "";
+  byId("user-email").textContent = user ? user.email : "";
+  showView(user ? "app-view" : "auth-view");
+}
+
+function showVerify(email) {
+  pendingEmail = email;
+  byId("verify-email").textContent = email;
+  byId("code").value = "";
+  verifyMessage.textContent = "";
+  showView("verify-view");
 }
 
 function setMode(newMode) {
   mode = newMode;
   const signup = mode === "signup";
   const title = signup ? "Create account" : "Log in";
-  document.getElementById("auth-title").textContent = title;
-  document.getElementById("auth-submit").textContent = title;
-  document.getElementById("confirm-row").hidden = !signup;
-  document.getElementById("switch-text").textContent =
+  byId("auth-title").textContent = title;
+  byId("auth-submit").textContent = title;
+  byId("confirm-row").hidden = !signup;
+  byId("switch-text").textContent =
     signup ? "Already have an account?" : "New to GAMEX?";
-  document.getElementById("switch-mode").textContent =
-    signup ? "Log in" : "Create an account";
+  byId("switch-mode").textContent = signup ? "Log in" : "Create an account";
   confirmInput.required = signup;
   passwordInput.autocomplete = signup ? "new-password" : "current-password";
   passwordInput.value = "";
@@ -45,34 +60,61 @@ function setMode(newMode) {
   message.textContent = "";
 }
 
-document.getElementById("switch-mode").addEventListener("click", () => {
+async function resendCode() {
+  try {
+    const data = await api("/auth/resend", "POST", { email: pendingEmail });
+    verifyMessage.textContent = data.message;
+  } catch (error) {
+    verifyMessage.textContent = error.message;
+  }
+}
+
+byId("switch-mode").addEventListener("click", () => {
   setMode(mode === "login" ? "signup" : "login");
 });
 
-document.getElementById("auth-form").addEventListener("submit", async (event) => {
+byId("auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "";
   if (mode === "signup" && passwordInput.value !== confirmInput.value) {
     message.textContent = "Passwords do not match.";
     return;
   }
-  const details = {
-    email: document.getElementById("email").value,
-    password: passwordInput.value,
-  };
+  const details = { email: byId("email").value, password: passwordInput.value };
   try {
     if (mode === "signup") {
       await api("/auth/signup", "POST", details);
+      showVerify(details.email);
+    } else {
+      showUser(await api("/auth/login", "POST", details));
     }
-    showUser(await api("/auth/login", "POST", details));
-    event.target.reset();
     setMode("login");
   } catch (error) {
-    message.textContent = error.message;
+    if (error.status === 403) {
+      setMode("login");
+      showVerify(details.email);
+      await resendCode();
+    } else {
+      message.textContent = error.message;
+    }
   }
 });
 
-document.getElementById("logout").addEventListener("click", async () => {
+byId("verify-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  verifyMessage.textContent = "";
+  try {
+    const details = { email: pendingEmail, code: byId("code").value };
+    showUser(await api("/auth/verify", "POST", details));
+  } catch (error) {
+    verifyMessage.textContent = error.message;
+  }
+});
+
+byId("resend").addEventListener("click", resendCode);
+byId("verify-back").addEventListener("click", () => showUser(null));
+
+byId("logout").addEventListener("click", async () => {
   await api("/auth/logout", "POST");
   showUser(null);
 });

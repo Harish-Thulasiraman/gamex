@@ -30,11 +30,25 @@
   </p>
 </section>
 
+<section id="verify-view" hidden>
+  <h2>Check your email</h2>
+  <p>Enter the 6-digit code for <strong id="verify-email"></strong></p>
+  <form id="verify-form">
+    <label for="code">Code</label>
+    <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+           autocomplete="one-time-code" title="6 digits" required>
+    <button type="submit">Verify</button>
+  </form>
+  <p id="verify-message" role="alert"></p>
+  <button id="resend" type="button" class="link">Send a new code</button>
+  <button id="verify-back" type="button" class="link">Back to login</button>
+</section>
+
     <section id="app-view" hidden>
       <p>Logged in as <strong id="user-email"></strong></p>
       <button id="logout" class="secondary">Log out</button>
     </section>
   </main>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

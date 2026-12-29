@@ -17,3 +17,13 @@ class UserOut(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)
+
+
+
+class VerifyCode(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class ResendCode(BaseModel):
+    email: EmailStr
