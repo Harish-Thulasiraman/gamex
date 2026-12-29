@@ -1,4 +1,5 @@
 import os
+from sqlalchemy.orm import DeclarativeBase
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
@@ -15,3 +16,8 @@ engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 def check_connection():
     with engine.connect() as conn:
         return conn.execute(text("SELECT 1")).scalar() == 1
+
+
+
+class Base(DeclarativeBase):
+    pass
