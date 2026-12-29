@@ -1,5 +1,5 @@
 import os
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase,sessionmaker
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
@@ -21,3 +21,12 @@ def check_connection():
 
 class Base(DeclarativeBase):
     pass
+
+
+
+SessionLocal = sessionmaker(bind=engine)
+
+
+def get_db():
+    with SessionLocal() as db:
+        yield db

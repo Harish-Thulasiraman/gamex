@@ -1,9 +1,12 @@
+from app.routers import auth
+
 from fastapi import FastAPI, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import check_connection
 
 app = FastAPI(title="GAMEX")
+app.include_router(auth.router)
 
 
 @app.get("/health")
