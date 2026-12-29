@@ -1,3 +1,8 @@
+from pathlib import Path
+
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 from app.routers import auth
 
 from fastapi import FastAPI, HTTPException
@@ -20,3 +25,11 @@ def health_db():
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Database unavailable")
     return {"database": "ok"}
+
+STATIC_DIR = Path(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(STATIC_DIR / "index.html")
