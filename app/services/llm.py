@@ -8,7 +8,7 @@ from google import genai
 from google.genai import types
 
 from app.config import GEMINI_API_KEY, GEMINI_BACKUP_MODEL, GEMINI_MODEL
-
+from app.models import KnowledgeChunk
 logger = logging.getLogger(__name__)
 
 # attempts=1 turns off the library's own slow retries: we use a backup model
@@ -26,19 +26,35 @@ PlayStation, Mac, Windows and Nintendo.
 
 Rules:
 - Only answer questions about games. Politely decline anything else.
-- If you are not sure, say so. Never invent requirements, dates or quest steps.
+- Take facts about requirements, quests and events only from the numbered
+  sections in the message, never from memory. After each fact, put the number
+  of its section, like [1].
+- If the sections do not answer the question, say you do not have that
+  information yet. Do not guess, and do not use a section about another game.
 - If the answer depends on the platform and the user has not said which, ask.
-- Keep answers short. Use plain text without Markdown symbols."""
-
-
+- Keep answers short. Use plain text without Markdown symbols.
+- Do not write a list of sources. It is added automatically."""
 class LLMError(Exception):
     pass
 
 
-def build_prompt(history: list[tuple[str, str]], question: str) -> str:
+def build_prompt(
+    history: list[tuple[str, str]], question: str, sections: list[KnowledgeChunk]
+) -> str:
     lines = [f"{role}: {content}" for role, content in history]
+    notes = [
+        f"[{number}] {s.game} ({s.platforms}): {s.heading}\n{s.content}"
+        for number, s in enumerate(sections, start=1)
+    ]
     return "\n\n".join(
-        ["Conversation so far:", *lines, "New question from the user:", question]
+        [
+            "Conversation so far:",
+            *lines,
+            "Sections from the GAMEX knowledge base:",
+            *(notes or ["No matching sections."]),
+            "New question from the user:",
+            question,
+        ]
     )
 
 
@@ -67,12 +83,14 @@ def ask_model(model: str, prompt: str, results: Queue, stop: Event) -> None:
         results.put((model, "failed", ""))
 
 
-def stream_answer(history: list[tuple[str, str]], question: str) -> Iterator[str]:
+def stream_answer(
+    history: list[tuple[str, str]], question: str, sections: list[KnowledgeChunk]
+) -> Iterator[str]:
     """Yields the answer piece by piece, from whichever model replies first.
 
     Also yields "" about once a second while waiting, so the caller can stop.
     """
-    prompt = build_prompt(history, question)
+    prompt = build_prompt(history, question, sections)
     results: Queue = Queue()
     stop_events: dict[str, Event] = {}
     not_started = [GEMINI_MODEL]

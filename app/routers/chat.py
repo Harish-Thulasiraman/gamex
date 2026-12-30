@@ -1,4 +1,5 @@
 import json
+import logging
 from collections.abc import AsyncIterator
 
 import anyio
@@ -13,6 +14,9 @@ from app.dependencies import get_current_user
 from app.models import Chat, Message, User
 from app.schemas import ChatOut, MessageOut, Question
 from app.services.llm import LLMError, stream_answer
+from app.services.search import list_sources, remove_sources, search_knowledge
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chats", tags=["chat"])
 
@@ -45,7 +49,7 @@ def load_history(db: Session, chat: Chat) -> list[tuple[str, str]]:
         .order_by(Message.id.desc())
         .limit(HISTORY_LIMIT)
     ).all()
-    return [(m.role, m.content) for m in reversed(recent)]
+    return [(m.role, remove_sources(m.content)) for m in reversed(recent)]
 
 
 def save_answer(answer_id: int, content: str) -> None:
@@ -71,12 +75,26 @@ async def answer_lines(
     parts: list[str] = []
     try:
         yield line(type="start", chat_id=chat_id, message_id=question_id)
-        async for text in iterate_in_threadpool(stream_answer(history, question)):
+        earlier = [content for role, content in history if role == "user"]
+        previous = earlier[-1] if earlier else ""
+        results = await run_in_threadpool(search_knowledge, question, previous)
+        sections = [section for section, score in results]
+
+        answer = stream_answer(history, question, sections)
+        async for text in iterate_in_threadpool(answer):
             if text:
                 parts.append(text)
                 yield line(type="text", text=text)
+
+        sources = list_sources("".join(parts), sections)
+        if sources:
+            parts.append(sources)
+            yield line(type="text", text=sources)
     except LLMError:
         yield line(type="error", detail="GAMEX could not finish the answer.")
+    except Exception:
+        logger.exception("Could not answer the question")
+        yield line(type="error", detail="Something went wrong. Please try again.")
     finally:
         # Also runs when the user presses Stop, so the partial answer is kept.
         # shield=True lets the save finish even though the request was cancelled.
