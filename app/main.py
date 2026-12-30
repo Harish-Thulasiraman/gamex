@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import auth
+from app.routers import auth, chat
 
 from fastapi import FastAPI, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,6 +12,7 @@ from app.database import check_connection
 
 app = FastAPI(title="GAMEX")
 app.include_router(auth.router)
+app.include_router(chat.router)
 
 
 @app.get("/health")

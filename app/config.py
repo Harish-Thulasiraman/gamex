@@ -10,3 +10,10 @@ if not SECRET_KEY:
 
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
 TOKEN_HOURS = 24
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+if not GEMINI_API_KEY:
+    raise RuntimeError("GEMINI_API_KEY is missing. Check your .env file.")
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-helium")

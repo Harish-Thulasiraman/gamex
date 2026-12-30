@@ -33,6 +33,7 @@ function showView(id) {
 function showUser(user) {
   byId("user-email").textContent = user ? user.email : "";
   showView(user ? "app-view" : "auth-view");
+  if (user) openChatScreen();
 }
 
 function showVerify(email) {

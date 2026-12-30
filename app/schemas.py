@@ -27,3 +27,25 @@ class VerifyCode(BaseModel):
 
 class ResendCode(BaseModel):
     email: EmailStr
+
+class Question(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    message: str = Field(min_length=1, max_length=2000)
+    chat_id: int | None = None
+    edit_message_id: int | None = None
+
+
+class ChatOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: str
+    content: str

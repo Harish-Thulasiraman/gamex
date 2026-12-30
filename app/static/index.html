@@ -1,54 +1,141 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GAMEX</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" type="image/png" href="/static/icon-dark.png">
+  <link rel="stylesheet" href="/static/style.css?v=7">
+  <script src="/static/theme.js?v=7"></script>
 </head>
 <body>
-  <main>
-    <h1>GAMEX</h1>
-
-    <section id="auth-view" hidden>
-  <h2 id="auth-title">Log in</h2>
-  <form id="auth-form">
-    <label for="email">Email</label>
-    <input id="email" type="email" autocomplete="email" required>
-    <label for="password">Password (8 or more characters)</label>
-    <input id="password" type="password" minlength="8" maxlength="128" required>
-    <div id="confirm-row" hidden>
-      <label for="confirm">Confirm password</label>
-      <input id="confirm" type="password" maxlength="128" autocomplete="new-password">
+  <!-- Login and signup -->
+  <section id="auth-view" class="auth" hidden>
+    <img class="logo for-dark" src="/static/logo-dark.png" alt="GAMEX">
+    <img class="logo for-light" src="/static/logo-light.png" alt="GAMEX">
+    <div class="card hud">
+      <h1 id="auth-title">Log in</h1>
+      <form id="auth-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="password">Password (8 or more characters)</label>
+        <input id="password" type="password" minlength="8" maxlength="128"
+               autocomplete="current-password" required>
+        <div id="confirm-row" hidden>
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" type="password" maxlength="128" autocomplete="new-password">
+        </div>
+        <button id="auth-submit" type="submit" class="primary">Log in</button>
+      </form>
+      <p id="message" class="error" role="alert"></p>
+      <p class="muted">
+        <span id="switch-text">New to GAMEX?</span>
+        <button id="switch-mode" type="button" class="link">Create an account</button>
+      </p>
     </div>
-    <button id="auth-submit" type="submit">Log in</button>
-  </form>
-  <p id="message" role="alert"></p>
-  <p>
-    <span id="switch-text">New to GAMEX?</span>
-    <button id="switch-mode" type="button" class="link">Create an account</button>
-  </p>
-</section>
+    <button type="button" class="switch-row" role="switch" data-theme-switch>
+      Dark mode <span class="switch"></span>
+    </button>
+  </section>
 
-<section id="verify-view" hidden>
-  <h2>Check your email</h2>
-  <p>Enter the 6-digit code for <strong id="verify-email"></strong></p>
-  <form id="verify-form">
-    <label for="code">Code</label>
-    <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
-           autocomplete="one-time-code" title="6 digits" required>
-    <button type="submit">Verify</button>
-  </form>
-  <p id="verify-message" role="alert"></p>
-  <button id="resend" type="button" class="link">Send a new code</button>
-  <button id="verify-back" type="button" class="link">Back to login</button>
-</section>
+  <!-- Email code -->
+  <section id="verify-view" class="auth" hidden>
+    <img class="logo for-dark" src="/static/logo-dark.png" alt="GAMEX">
+    <img class="logo for-light" src="/static/logo-light.png" alt="GAMEX">
+    <div class="card hud">
+      <h1>Check your email</h1>
+      <p class="muted">Enter the 6-digit code for <strong id="verify-email"></strong></p>
+      <form id="verify-form">
+        <label for="code">Code</label>
+        <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+               autocomplete="one-time-code" title="6 digits" required>
+        <button type="submit" class="primary">Verify</button>
+      </form>
+      <p id="verify-message" role="alert"></p>
+      <p class="card-links">
+        <button id="resend" type="button" class="link">Send a new code</button>
+        <button id="verify-back" type="button" class="link">Back to login</button>
+      </p>
+    </div>
+    <button type="button" class="switch-row" role="switch" data-theme-switch>
+      Dark mode <span class="switch"></span>
+    </button>
+  </section>
 
-    <section id="app-view" hidden>
-      <p>Logged in as <strong id="user-email"></strong></p>
-      <button id="logout" class="secondary">Log out</button>
-    </section>
-  </main>
-  <script src="/static/app.js?v=3"></script>
+  <!-- Chat -->
+  <section id="app-view" hidden>
+    <aside id="sidebar" aria-label="Chats">
+      <div class="sidebar-top">
+        <img class="logo for-dark" src="/static/logo-dark.png" alt="GAMEX">
+        <img class="logo for-light" src="/static/logo-light.png" alt="GAMEX">
+        <button type="button" class="icon-button" data-sidebar-toggle aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+        </button>
+      </div>
+      <button id="new-chat" type="button" class="hud">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New chat
+      </button>
+      <h2>Your chats</h2>
+      <nav id="chat-list" aria-label="Your chats"></nav>
+      <div class="account">
+        <div id="account-menu" hidden>
+          <button type="button" class="switch-row" role="switch" data-theme-switch>
+            Dark mode <span class="switch"></span>
+          </button>
+          <button id="logout" type="button">
+            <svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg> Log out
+          </button>
+        </div>
+        <button id="account-button" type="button" aria-expanded="false" aria-controls="account-menu">
+          <span id="avatar" aria-hidden="true"></span>
+          <span id="user-email"></span>
+          <svg viewBox="0 0 24 24"><path d="M8 14l4-4 4 4"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div id="backdrop" data-sidebar-toggle></div>
+
+    <main id="chat-main" class="empty">
+      <button id="open-sidebar" type="button" class="icon-button" data-sidebar-toggle aria-label="Open sidebar">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+      </button>
+
+      <div id="messages" aria-live="polite"></div>
+
+      <div id="composer">
+        <div id="portal" aria-hidden="true"><span class="emblem"></span></div>
+        <h1 id="greeting">What are you playing?</h1>
+        <p id="chat-error" class="error" role="alert"></p>
+        <form id="chat-form" class="hud">
+          <textarea id="question" rows="1" maxlength="2000" required
+                    aria-label="Your question" placeholder="Ask about a game..."></textarea>
+          <button id="send" type="submit" aria-label="Send" disabled>
+            <svg viewBox="0 0 24 24"><path d="M21 3L3 10l7 4 4 7zM10 14L21 3"/></svg>
+          </button>
+          <button id="stop" type="button" aria-label="Stop answering" hidden>
+            <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor"/></svg>
+          </button>
+        </form>
+        <div id="starters">
+          <button type="button" class="hud" data-start="What are the system requirements for ">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            <strong>System requirements</strong><span>Check if a game runs on your device</span>
+          </button>
+          <button type="button" class="hud" data-start="How do I complete the quest ">
+            <svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h12l-3 4 3 4H6"/></svg>
+            <strong>Quest help</strong><span>Get past the part you are stuck on</span>
+          </button>
+          <button type="button" class="hud" data-start="What events are on in ">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <strong>In-game events</strong><span>Ask about events in your game</span>
+          </button>
+        </div>
+        <p id="note">GAMEX can make mistakes, so check important details.</p>
+      </div>
+    </main>
+  </section>
+
+  <script src="/static/chat.js?v=8"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>
