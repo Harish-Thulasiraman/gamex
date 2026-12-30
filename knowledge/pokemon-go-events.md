@@ -8,7 +8,7 @@ checked: 2026-12-31
 
 # Pokemon GO Community Day
 
-During Community Day, one featured Pokemon appears much more often than usual for a few hours. If you evolve it during the event, or up to 5 hours after it ends, it learns a special attack. There are also bonuses, which change each time, such as extra Stardust or faster egg hatching.
+During Community Day, one featured Pokémon appears much more often than usual for a few hours. If you evolve it during the event, or usually up to 4 hours after it ends, it learns a special attack. There are also bonuses, which change each time, such as extra Stardust or faster egg hatching.
 
 The timing can change from month to month, so check the official news for the next one.
 

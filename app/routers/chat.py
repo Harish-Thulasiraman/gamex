@@ -13,8 +13,9 @@ from app.database import SessionLocal, get_db
 from app.dependencies import get_current_user
 from app.models import Chat, Message, User
 from app.schemas import ChatOut, MessageOut, Question
-from app.services.llm import LLMError, stream_answer
-from app.services.search import list_sources, remove_sources, search_knowledge
+from app.services.answer import answer_question
+from app.services.llm import LLMError
+from app.services.search import remove_sources
 
 logger = logging.getLogger(__name__)
 
@@ -75,21 +76,10 @@ async def answer_lines(
     parts: list[str] = []
     try:
         yield line(type="start", chat_id=chat_id, message_id=question_id)
-        earlier = [content for role, content in history if role == "user"]
-        previous = earlier[-1] if earlier else ""
-        results = await run_in_threadpool(search_knowledge, question, previous)
-        sections = [section for section, score in results]
-
-        answer = stream_answer(history, question, sections)
-        async for text in iterate_in_threadpool(answer):
+        async for text in iterate_in_threadpool(answer_question(history, question)):
             if text:
                 parts.append(text)
                 yield line(type="text", text=text)
-
-        sources = list_sources("".join(parts), sections)
-        if sources:
-            parts.append(sources)
-            yield line(type="text", text=sources)
     except LLMError:
         yield line(type="error", detail="GAMEX could not finish the answer.")
     except Exception:
