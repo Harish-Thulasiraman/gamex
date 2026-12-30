@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -30,7 +31,7 @@ def find_user(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email.lower()))
 
 
-def issue_code(db: Session, user: User) -> None:
+def issue_code(db: Session, user: User, tasks: BackgroundTasks) -> None:
     code = generate_code()
     db.merge(
         EmailCode(
@@ -41,7 +42,8 @@ def issue_code(db: Session, user: User) -> None:
         )
     )
     db.commit()
-    send_code(user.email, code)
+        # Sent after the response, so a slow email service does not hold up the user
+    tasks.add_task(send_code, user.email, code)
 
 
 def set_login_cookie(response: Response, user: User) -> None:
@@ -56,7 +58,9 @@ def set_login_cookie(response: Response, user: User) -> None:
 
 
 @router.post("/signup", response_model=UserOut, status_code=201)
-def signup(data: UserCreate, db: Session = Depends(get_db)):
+def signup(
+    data: UserCreate, tasks: BackgroundTasks, db: Session = Depends(get_db)
+):
     user = User(
         email=data.email.lower(),
         password_hash=hash_password(data.password),
@@ -67,7 +71,7 @@ def signup(data: UserCreate, db: Session = Depends(get_db)):
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Email already registered")
-    issue_code(db, user)
+    issue_code(db, user, tasks)
     return user
 
 
@@ -99,13 +103,15 @@ def verify(data: VerifyCode, response: Response, db: Session = Depends(get_db)):
 
 
 @router.post("/resend")
-def resend(data: ResendCode, db: Session = Depends(get_db)):
+def resend(
+    data: ResendCode, tasks: BackgroundTasks, db: Session = Depends(get_db)
+):
     user = find_user(db, data.email)
     if user is not None and not user.is_verified:
         record = db.get(EmailCode, user.id)
         now = datetime.now(timezone.utc)
         if record is None or now >= record.expires_at - CODE_LIFETIME + RESEND_WAIT:
-            issue_code(db, user)
+            issue_code(db, user, tasks)
     return {"message": "If this account needs verifying, a code is on its way."}
 
 
