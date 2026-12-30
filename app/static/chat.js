@@ -17,13 +17,37 @@ let controller = null; // lets Stop cancel the request that is running
 let session = 0; // changes at login and logout, so late answers are ignored
 
 // ---------- Messages ----------
+const SOURCES_TITLE = "\n\nSources:\n"; // must match search.py
+
+// Shows an answer. Only addresses in the source list become links.
+function showAnswer(body, text) {
+  const start = text.lastIndexOf(SOURCES_TITLE);
+  if (start === -1) {
+    body.textContent = text;
+    return;
+  }
+  body.replaceChildren(text.slice(0, start));
+  for (const piece of text.slice(start).split(/(https?:\/\/\S+)/)) {
+    if (/^https?:\/\//.test(piece)) {
+      const link = document.createElement("a");
+      link.href = piece;
+      link.textContent = piece;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      body.append(link);
+    } else {
+      body.append(piece);
+    }
+  }
+}
 
 function addMessage(role, text, id) {
   const message = document.createElement("div");
   message.className = `message ${role}`;
   const body = document.createElement("div");
   body.className = "body";
-  body.textContent = text;
+    if (role === "assistant") showAnswer(body, text);
+        else body.textContent = text;
   message.append(body);
   if (id) message.dataset.id = id;
   if (role === "user") {
@@ -138,7 +162,7 @@ async function* readLines(response) {
 function showPiece(reply, text) {
   const nearBottom =
     messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 80;
-  reply.querySelector(".body").textContent = text;
+    showAnswer(reply.querySelector(".body"), text);
   if (nearBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
