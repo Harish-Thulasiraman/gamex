@@ -21,7 +21,7 @@ from sqlalchemy import create_engine, text
 from app.database import engine
 from app.main import app
 from app.routers import auth
-from app.services import answer
+from app.services import answer, limits
 
 PASSWORD = "good-password-1"
 
@@ -71,7 +71,13 @@ def model(monkeypatch):
     monkeypatch.setattr(answer, "search_knowledge", lambda question, previous="": [])
     return fake
 
+@pytest.fixture(autouse=True)
+def fresh_limits():
+    for item in vars(limits).values():
+        if isinstance(item, limits.RateLimit):
+            item.requests.clear()
 
+            
 @pytest.fixture
 def client():
     return TestClient(app)

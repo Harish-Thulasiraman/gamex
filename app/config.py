@@ -29,4 +29,4 @@ if not TAVILY_API_KEY:
     raise RuntimeError("TAVILY_API_KEY is missing. Check your .env file.")
 
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-GEMINI_BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-helium")
+GEMINI_BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.1-flash-lite")

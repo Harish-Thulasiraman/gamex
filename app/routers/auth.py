@@ -12,6 +12,13 @@ from app.dependencies import get_current_user
 from app.models import EmailCode, User
 from app.schemas import ResendCode, UserCreate, UserLogin, UserOut, VerifyCode
 from app.services.email import send_code
+from app.services.limits import (
+    limit_by_ip,
+    login_limit,
+    resend_limit,
+    signup_limit,
+    verify_limit,
+)
 from app.services.otp import code_matches, generate_code, hash_code
 from app.services.security import (
     DUMMY_HASH,
@@ -57,7 +64,12 @@ def set_login_cookie(response: Response, user: User) -> None:
     )
 
 
-@router.post("/signup", response_model=UserOut, status_code=201)
+@router.post(
+    "/signup",
+    response_model=UserOut,
+    status_code=201,
+    dependencies=[limit_by_ip(signup_limit)],
+)
 def signup(
     data: UserCreate, tasks: BackgroundTasks, db: Session = Depends(get_db)
 ):
@@ -75,7 +87,9 @@ def signup(
     return user
 
 
-@router.post("/verify", response_model=UserOut)
+@router.post(
+    "/verify", response_model=UserOut, dependencies=[limit_by_ip(verify_limit)]
+)
 def verify(data: VerifyCode, response: Response, db: Session = Depends(get_db)):
     invalid = HTTPException(status_code=400, detail="Invalid or expired code")
     user = find_user(db, data.email)
@@ -102,7 +116,7 @@ def verify(data: VerifyCode, response: Response, db: Session = Depends(get_db)):
     return user
 
 
-@router.post("/resend")
+@router.post("/resend", dependencies=[limit_by_ip(resend_limit)])
 def resend(
     data: ResendCode, tasks: BackgroundTasks, db: Session = Depends(get_db)
 ):
@@ -115,7 +129,7 @@ def resend(
     return {"message": "If this account needs verifying, a code is on its way."}
 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login", response_model=UserOut, dependencies=[limit_by_ip(login_limit)])
 def login(data: UserLogin, response: Response, db: Session = Depends(get_db)):
     user = find_user(db, data.email)
     saved_hash = user.password_hash if user else DUMMY_HASH

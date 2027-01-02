@@ -14,6 +14,7 @@ from app.dependencies import get_current_user
 from app.models import Chat, Message, User
 from app.schemas import ChatOut, MessageOut, Question
 from app.services.answer import answer_question
+from app.services.limits import check_question_limits
 from app.services.llm import LLMError
 from app.services.search import remove_sources
 
@@ -99,6 +100,7 @@ def ask(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    check_question_limits(user.id)
     title = data.message[:60]
     if data.chat_id is None:
         chat = Chat(user_id=user.id, title=title)
